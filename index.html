@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heroes — Operations & Incident Management</title>
+  <meta name="description" content="A browser-only demo of the Heroes incident management and retail operations dashboard." />
+  <link rel="icon" type="image/svg+xml" href="./src/assets/heroes.svg" />
+</head>
+
+<body class="h-full overflow-hidden bg-[#F8FAFC] text-slate-900 selection:bg-brand-100 selection:text-brand-800">
+  <!-- Main App Shell: Independent Scrolling Sidebar + Right Column (Sticky Topbar + Independent Scrolling Workspace) -->
+  <div id="app-shell" class="flex h-dvh w-full overflow-hidden">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-backdrop" onclick="heroesDashboard.toggleMobileSidebar(false)" class="fixed inset-0 z-40 hidden bg-slate-900/40 backdrop-blur-[1px] md:hidden transition-opacity"></div>
+
+    <!-- LEFT SIDEBAR (76px wide on desktop, 220px slide-out on mobile) -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex w-[220px] md:w-[76px] -translate-x-full md:translate-x-0 md:static flex-col bg-white border-r border-slate-200/80 transition-transform duration-200 ease-out shrink-0 h-full overflow-y-auto select-none">
+      <!-- Top Brand Logo -->
+      <div class="flex items-center justify-between md:justify-center px-4 md:px-0 pt-3.5 pb-4 shrink-0">
+        <button onclick="heroesDashboard.navigate('incidents')" title="Heroes Retail · Business" class="group flex items-center gap-2.5 focus:outline-none">
+          <div class="w-9 h-9 rounded-xl bg-[#4F46E5] group-hover:bg-[#4338CA] flex items-center justify-center shadow-sm transition-all duration-150 group-hover:scale-[1.03]">
+            <!-- Custom Geometric White SVG "H" Shield/Core Emblem for Heroes -->
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2.5L4.5 5.8V11.8C4.5 16.6 7.7 20.8 12 22C16.3 20.8 19.5 16.6 19.5 11.8V5.8L12 2.5Z" stroke="white" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M9 8.2V15.8M15 8.2V15.8M9 12H15" stroke="white" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="12" cy="12" r="1.2" fill="#F59E0B"/>
+            </svg>
+          </div>
+          <span class="md:hidden font-semibold text-sm text-slate-900 tracking-tight">Heroes</span>
+        </button>
+        <button onclick="heroesDashboard.toggleMobileSidebar(false)" aria-label="Close menu" class="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- 9 Primary Navigation Items -->
+      <nav id="sidebar-nav-main" class="flex flex-col gap-1 px-2.5 md:px-1.5 flex-1">
+        <!-- Populated dynamically by JS -->
+      </nav>
+
+      <!-- Bottom Pinned Utility Items (Help & Settings) -->
+      <div id="sidebar-nav-bottom" class="mt-auto pt-4 pb-3.5 px-2.5 md:px-1.5 flex flex-col gap-1 border-t border-slate-100">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </aside>
+
+    <!-- RIGHT COLUMN: Sticky Topbar + Scrollable Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+
+      <!-- TOP HEADER BAR (sticky top-0 z-30, h-14, white bg, border-b) -->
+      <header class="sticky top-0 z-30 h-14 shrink-0 bg-white border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between gap-3">
+        <!-- Left: Mobile Hamburger + Organization Switcher -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button onclick="heroesDashboard.toggleMobileSidebar(true)" class="md:hidden p-2 -ml-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 focus:outline-none" aria-label="Open menu">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+
+          <!-- Org Switcher Dropdown -->
+          <div class="relative" id="org-dropdown-container">
+            <button onclick="heroesDashboard.togglePopover('org-popover')" class="flex items-center gap-2.5 py-1.5 px-2 -ml-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200/80 transition-colors focus:outline-none">
+              <span class="w-6 h-6 rounded-md bg-[#0F172A] flex items-center justify-center shrink-0 shadow-xs">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="#6366F1"/>
+                  <circle cx="12" cy="12" r="2.2" fill="#F59E0B"/>
+                </svg>
+              </span>
+              <div class="flex items-baseline gap-1.5 truncate">
+                <span id="current-org-name" class="text-[13.5px] font-semibold text-slate-900 tracking-tight truncate">Heroes Retail</span>
+                <span id="current-org-tier" class="text-[12.5px] font-normal text-slate-400 hidden sm:inline">Business</span>
+              </div>
+              <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l4-4 4 4m0 6l-4 4-4-4"/></svg>
+            </button>
+
+            <!-- Org Switcher Popover -->
+            <div id="org-popover" class="hidden absolute left-0 mt-1.5 w-64 bg-white rounded-xl border border-slate-200 shadow-dropdown p-1.5 z-50 animate-modal">
+              <div class="px-2.5 py-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">Workspaces</div>
+              <button onclick="heroesDashboard.switchWorkspace('Heroes Retail', 'Business')" class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-slate-50 text-left transition-colors">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-6 h-6 rounded-md bg-[#0F172A] flex items-center justify-center text-xs text-white font-bold">H</span>
+                  <div>
+                    <div class="text-[13px] font-semibold text-slate-900">Heroes Retail</div>
+                    <div class="text-[11px] text-slate-400">Business Plan</div>
+                  </div>
+                </div>
+                <span id="ws-check-retail" class="text-brand-600 text-xs font-semibold">●</span>
+              </button>
+              <button onclick="heroesDashboard.switchWorkspace('Heroes Logistics', 'Enterprise')" class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-slate-50 text-left transition-colors">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-6 h-6 rounded-md bg-brand-600 flex items-center justify-center text-xs text-white font-bold">L</span>
+                  <div>
+                    <div class="text-[13px] font-semibold text-slate-900">Heroes Logistics</div>
+                    <div class="text-[11px] text-slate-400">Enterprise Plan</div>
+                  </div>
+                </div>
+                <span id="ws-check-logistics" class="hidden text-brand-600 text-xs font-semibold">●</span>
+              </button>
+              <button onclick="heroesDashboard.switchWorkspace('Heroes Cloud', 'Sandbox')" class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-slate-50 text-left transition-colors">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-6 h-6 rounded-md bg-violetx-600 flex items-center justify-center text-xs text-white font-bold">C</span>
+                  <div>
+                    <div class="text-[13px] font-semibold text-slate-900">Heroes Cloud</div>
+                    <div class="text-[11px] text-slate-400">Sandbox Env</div>
+                  </div>
+                </div>
+                <span id="ws-check-cloud" class="hidden text-brand-600 text-xs font-semibold">●</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Global Search AI Command Pill + Notifications + Profile Avatar -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <span class="rounded-md bg-brand-50 px-2 py-1 text-[11px] font-medium text-brand-700">Demo</span>
+          <!-- Global Search / Ask Heroes AI Trigger -->
+          <button onclick="heroesDashboard.openCommandPalette()" aria-label="Search dashboard" class="group flex items-center justify-between gap-3 w-9 sm:w-64 md:w-72 h-9 px-2 sm:px-3 rounded-lg bg-slate-50 hover:bg-slate-100/80 border border-slate-200/80 hover:border-slate-300 text-left transition-all focus:outline-none focus:ring-2 focus:ring-brand-500/20">
+            <span class="flex items-center gap-2 min-w-0">
+              <svg class="w-3.5 h-3.5 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L14.2 8.8L21 11L14.2 13.2L12 20L9.8 13.2L3 11L9.8 8.8L12 2Z"/>
+              </svg>
+              <span class="hidden sm:inline text-[12.5px] text-slate-400 group-hover:text-slate-600 truncate">Search dashboard</span>
+            </span>
+            <kbd class="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10.5px] font-medium text-slate-400 bg-white border border-slate-200 rounded shadow-2xs shrink-0">⌘K</kbd>
+          </button>
+
+          <!-- Notification Bell -->
+          <div class="relative">
+            <button onclick="heroesDashboard.togglePopover('notif-popover')" class="relative w-9 h-9 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors focus:outline-none" aria-label="Notifications">
+              <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+              </svg>
+              <span id="notif-unread-dot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-600 ring-2 ring-white"></span>
+            </button>
+
+            <!-- Notifications Popover -->
+            <div id="notif-popover" class="hidden fixed inset-x-3 top-14 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-1.5 sm:w-96 bg-white rounded-xl border border-slate-200 shadow-dropdown z-50 animate-modal overflow-hidden">
+              <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                <span class="text-[13px] font-semibold text-slate-900">Notifications</span>
+                <button onclick="heroesDashboard.markAllNotificationsRead()" class="text-[11.5px] font-medium text-brand-600 hover:text-brand-700">Mark all read</button>
+              </div>
+              <div id="notif-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                <!-- Rendered by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- User Profile Avatar -->
+          <div class="relative">
+            <button onclick="heroesDashboard.togglePopover('profile-popover')" class="relative flex items-center focus:outline-none group" aria-label="Profile menu">
+              <span aria-hidden="true" class="flex size-[30px] items-center justify-center rounded-full bg-brand-600 text-[11px] font-semibold text-white group-hover:bg-brand-700">ER</span>
+              <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>
+            </button>
+
+            <!-- Profile Popover -->
+            <div id="profile-popover" class="hidden absolute right-0 mt-1.5 w-56 bg-white rounded-xl border border-slate-200 shadow-dropdown p-1.5 z-50 animate-modal">
+              <div class="px-2.5 py-2 border-b border-slate-100 mb-1">
+                <div class="text-[13px] font-semibold text-slate-900">Elena Rostova</div>
+                <div class="text-[11.5px] text-slate-400">VP of Operations · Admin</div>
+              </div>
+              <button onclick="heroesDashboard.closeAllPopovers(); heroesDashboard.navigate('settings')" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[12.5px] text-slate-700 hover:bg-slate-50 transition-colors">
+                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+                Workspace Settings
+              </button>
+              <button onclick="heroesDashboard.closeAllPopovers(); heroesDashboard.confirmResetDefaultData()" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[12.5px] text-rose-600 hover:bg-rose-50 transition-colors">
+                <svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                Reset Data Default
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN SCROLLABLE WORKSPACE -->
+      <main id="main-workspace" class="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div id="view-container" class="max-w-[1440px] mx-auto">
+          <!-- Dynamic SPA View Content Rendered Here -->
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- SLIDE-OVER DETAIL DRAWER -->
+  <div id="detail-drawer-root" class="fixed inset-0 z-50 hidden">
+    <div onclick="heroesDashboard.closeDetailDrawer()" class="fixed inset-0 bg-slate-900/30 backdrop-blur-[1px] transition-opacity"></div>
+    <div id="detail-drawer-panel" class="fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl border-l border-slate-200 flex flex-col animate-drawer">
+      <!-- Populated dynamically -->
+    </div>
+  </div>
+
+  <!-- CRUD FORM MODAL -->
+  <div id="crud-modal-root" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div onclick="heroesDashboard.closeCrudModal()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px]"></div>
+    <div id="crud-modal-panel" class="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-modal max-h-[90vh] flex flex-col">
+      <!-- Populated dynamically -->
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL (No window.confirm!) -->
+  <div id="confirm-modal-root" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4">
+    <div onclick="heroesDashboard.closeConfirmModal()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px]"></div>
+    <div id="confirm-modal-panel" class="relative w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 animate-modal">
+      <!-- Populated dynamically -->
+    </div>
+  </div>
+
+  <!-- COMMAND PALETTE MODAL (⌘K) -->
+  <div id="cmd-modal-root" class="fixed inset-0 z-[60] hidden flex items-start justify-center pt-[12vh] p-4">
+    <div onclick="heroesDashboard.closeCommandPalette()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px]"></div>
+    <div class="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-modal">
+      <div class="flex items-center gap-3 px-4 py-3.5 border-b border-slate-100">
+        <svg class="w-4 h-4 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2L14.2 8.8L21 11L14.2 13.2L12 20L9.8 13.2L3 11L9.8 8.8L12 2Z"/>
+        </svg>
+        <input id="cmd-input" type="text" aria-label="Search pages and incidents" placeholder="Search pages and incidents…" oninput="heroesDashboard.renderCommandResults()" class="w-full text-[13.5px] text-slate-900 placeholder-slate-400 focus:outline-none bg-transparent" />
+        <button onclick="heroesDashboard.closeCommandPalette()" class="text-[11px] font-medium text-slate-400 bg-slate-100 hover:bg-slate-200 px-1.5 py-0.5 rounded">ESC</button>
+      </div>
+      <div id="cmd-results" class="max-h-80 overflow-y-auto p-2 space-y-1">
+        <!-- Populated dynamically -->
+      </div>
+      <div class="px-4 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+        <span>Dashboard search</span>
+        <span>Click any item to navigate or execute</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" aria-live="polite" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script type="module" src="./src/dashboard.js"></script>
+</body>
+</html>
