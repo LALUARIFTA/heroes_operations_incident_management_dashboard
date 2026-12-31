@@ -1,5 +1,7 @@
 # Heroes Operations & Incident Management Dashboard
 
+Dibuat oleh [Lalu Arif Trasna Ashari](https://github.com/LALUARIFTA)
+
 A reusable, static dashboard for retail operations and incident triage. Explore incidents, approvals, tasks, agents, operations, insights, workflows, controls, and runbooks without an account or backend.
 
 **[Open the public demo](https://laluarifta.github.io/heroes_operations_incident_management_dashboard/)**
